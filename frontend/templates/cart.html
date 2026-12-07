@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Cart | TECHVAULT</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+
+<body class="cart-page">
+
+    <!-- NAVIGATION -->
+    <header>
+        <nav class="navbar">
+            <h1 class="logo">TECH<span>VAULT</span></h1>
+
+            <a href="/" class="shop-btn">
+                Continue Shopping
+            </a>
+        </nav>
+    </header>
+
+    <!-- SHOPPING CART -->
+    <section class="products">
+
+        <h2>My Shopping Cart</h2>
+
+        <div id="cart-items"></div>
+
+        <!-- CART TOTAL -->
+        <h2 id="cart-total">Total: ₦0</h2>
+
+        <!-- CHECKOUT -->
+        <button
+            id="checkout-button"
+            class="shop-btn"
+            type="button">
+            Proceed to Checkout
+        </button>
+
+    </section>
+
+    <!-- JAVASCRIPT -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+</body>
+</html>

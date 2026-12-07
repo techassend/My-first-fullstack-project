@@ -1,0 +1,423 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TECHVAULT | Sales Analytics</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6f9;
+            color: #101827;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .header a {
+            color: #00875a;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .card, .section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+
+        .card p {
+            color: #777;
+            margin-bottom: 12px;
+        }
+
+        .card h2 {
+            font-size: 27px;
+            overflow-wrap: anywhere;
+        }
+
+        .revenue { color: #00875a; }
+        .orders { color: #2563eb; }
+        .completed { color: #8b5cf6; }
+
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .section h2 {
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px 10px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f4f6f9;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .empty {
+            text-align: center;
+            color: #777;
+            padding: 20px;
+        }
+
+        .chart {
+            display: flex;
+            align-items: flex-end;
+            gap: 15px;
+            min-height: 230px;
+            padding: 15px 5px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .chart-column {
+            flex: 1;
+            min-width: 0;
+            text-align: center;
+        }
+
+        .bar-area {
+            height: 175px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .bar {
+            width: 65%;
+            min-height: 4px;
+            background: #00875a;
+            border-radius: 5px 5px 0 0;
+            position: relative;
+        }
+
+        .bar-value {
+            font-size: 11px;
+            color: #555;
+            margin-bottom: 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .chart-date {
+            font-size: 11px;
+            color: #777;
+            margin-top: 10px;
+            overflow-wrap: anywhere;
+        }
+
+        .error {
+            color: #d93025;
+            margin-bottom: 20px;
+        }
+
+        .refresh-button {
+            padding: 11px 18px;
+            border: none;
+            background: #00875a;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .refresh-button:disabled {
+            opacity: 0.6;
+        }
+
+        @media (max-width: 800px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .analytics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 15px; }
+
+            .header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>Sales & Revenue Analytics</h1>
+            <p style="color:#777; margin-top:8px;">
+                Monitor your TECHVAULT store performance.
+            </p>
+        </div>
+
+        <div>
+            <a href="/admin">← Dashboard</a>
+            <button class="refresh-button" id="refreshButton">
+                Refresh
+            </button>
+        </div>
+    </div>
+
+    <p id="message"></p>
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="cards">
+
+        <div class="card">
+            <p>Total Revenue</p>
+            <h2 class="revenue" id="totalRevenue">₦0</h2>
+        </div>
+
+        <div class="card">
+            <p>Total Orders</p>
+            <h2 class="orders" id="totalOrders">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Completed Orders</p>
+            <h2 class="completed" id="completedOrders">0</h2>
+        </div>
+
+    </div>
+
+    <!-- CHART AND BEST SELLERS -->
+
+    <div class="analytics-grid">
+
+        <div class="section">
+            <h2>Daily Revenue</h2>
+            <p style="color:#777; margin-bottom:15px;">
+                Revenue over the last seven days
+            </p>
+
+            <div id="salesChart" class="chart">
+                <p class="empty">Loading sales chart...</p>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Best-Selling Products</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Units Sold</th>
+                            <th>Sales</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="bestSellers">
+                        <tr>
+                            <td colspan="3" class="empty">
+                                Loading products...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    const formatPrice = price => {
+        return new Intl.NumberFormat("en-NG", {
+            style: "currency",
+            currency: "NGN",
+            maximumFractionDigits: 0
+        }).format(Number(price) || 0);
+    };
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[character]);
+    }
+
+    function displayBestSellers(products) {
+
+        const table = document.getElementById("bestSellers");
+
+        if (!products || products.length === 0) {
+            table.innerHTML = `
+                <tr>
+                    <td colspan="3" class="empty">
+                        No sales records available.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        table.innerHTML = products.map(product => `
+            <tr>
+                <td>${escapeHTML(product.product_name)}</td>
+                <td>${Number(product.units_sold) || 0}</td>
+                <td>${formatPrice(product.total_sales)}</td>
+            </tr>
+        `).join("");
+    }
+
+    function displaySalesChart(sales) {
+
+        const chart = document.getElementById("salesChart");
+
+        if (!sales || sales.length === 0) {
+            chart.innerHTML = `
+                <p class="empty">No daily sales data available.</p>
+            `;
+            return;
+        }
+
+        const maximum = Math.max(
+            ...sales.map(day => Number(day.revenue) || 0),
+            1
+        );
+
+        chart.innerHTML = sales.map(day => {
+
+            const revenue = Number(day.revenue) || 0;
+            const height = Math.max((revenue / maximum) * 100, 3);
+
+            const date = new Date(day.sale_date + "T00:00:00");
+
+            const label = date.toLocaleDateString("en-NG", {
+                day: "numeric",
+                month: "short"
+            });
+
+            return `
+                <div class="chart-column">
+                    <div class="bar-value">
+                        ${formatPrice(revenue)}
+                    </div>
+
+                    <div class="bar-area">
+                        <div
+                            class="bar"
+                            style="height:${height}%"
+                            title="${formatPrice(revenue)}"
+                        ></div>
+                    </div>
+
+                    <div class="chart-date">
+                        ${escapeHTML(label)}
+                    </div>
+                </div>
+            `;
+
+        }).join("");
+    }
+
+    async function loadAnalytics() {
+
+        const button = document.getElementById("refreshButton");
+        const message = document.getElementById("message");
+
+        button.disabled = true;
+        button.textContent = "Loading...";
+        message.textContent = "";
+        message.className = "";
+
+        try {
+
+            const response = await fetch("/api/admin/analytics");
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Unable to load analytics.");
+            }
+
+            document.getElementById("totalRevenue").textContent =
+                formatPrice(data.total_revenue);
+
+            document.getElementById("totalOrders").textContent =
+                Number(data.total_orders) || 0;
+
+            document.getElementById("completedOrders").textContent =
+                Number(data.completed_orders) || 0;
+
+            displayBestSellers(data.best_sellers);
+            displaySalesChart(data.daily_sales);
+
+        } catch (error) {
+
+            message.textContent = error.message;
+            message.className = "error";
+
+        } finally {
+
+            button.disabled = false;
+            button.textContent = "Refresh";
+        }
+    }
+
+    document.getElementById("refreshButton")
+        .addEventListener("click", loadAnalytics);
+
+    loadAnalytics();
+
+</script>
+
+</body>
+</html>

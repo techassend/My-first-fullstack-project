@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Order Confirmed | TECHVAULT</title>
+
+    <link rel="stylesheet"
+        href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+
+<body class="cart-page confirmation-page">
+
+    <header>
+        <nav class="navbar">
+            <h1 class="logo">TECH<span>VAULT</span></h1>
+            <a href="/" class="shop-btn">Continue Shopping</a>
+        </nav>
+    </header>
+
+    <main class="confirmation-container">
+
+        <div class="confirmation-card">
+
+            <div class="success-icon">✓</div>
+
+            <h2>Order Placed Successfully!</h2>
+
+            <p class="confirmation-message">
+                Thank you for shopping with TECHVAULT.
+                Your order has been received.
+            </p>
+
+            <div class="order-details">
+
+                <h3>Order Information</h3>
+
+                <div class="detail-item">
+                    <span>Order ID</span>
+                    <strong id="order-id">Loading...</strong>
+                </div>
+
+                <div class="detail-item">
+                    <span>Order Status</span>
+                    <strong id="order-status" class="order-status">
+                        Pending
+                    </strong>
+                </div>
+
+                <div class="detail-item total-detail">
+                    <span>Total Amount</span>
+                    <strong id="order-total">₦0</strong>
+                </div>
+
+            </div>
+
+            <a href="/" class="shop-btn">
+                Continue Shopping
+            </a>
+
+            <p class="confirmation-footer">
+                Thank you for choosing TECHVAULT.
+            </p>
+
+        </div>
+
+    </main>
+
+    <script>
+
+        let order = null;
+
+        try {
+            order = JSON.parse(
+                sessionStorage.getItem("techvaultLastOrder")
+            );
+        } catch (error) {
+            console.error(error);
+        }
+
+        if (order) {
+
+            document.getElementById("order-id").textContent =
+                order.order_id || "Unavailable";
+
+            const statusElement =
+                document.getElementById("order-status");
+
+            statusElement.textContent =
+                order.status || "Pending";
+
+            statusElement.classList.add(
+                "status-" +
+                String(order.status || "pending").toLowerCase()
+            );
+
+            document.getElementById("order-total").textContent =
+                new Intl.NumberFormat("en-NG", {
+                    style: "currency",
+                    currency: "NGN",
+                    maximumFractionDigits: 0
+                }).format(Number(order.total) || 0);
+
+        } else {
+
+            document.getElementById("order-id").textContent =
+                "No order information found";
+
+            document.getElementById("order-status").textContent =
+                "Unavailable";
+
+            document.getElementById("order-total").textContent =
+                "₦0";
+
+        }
+
+    </script>
+
+</body>
+</html>

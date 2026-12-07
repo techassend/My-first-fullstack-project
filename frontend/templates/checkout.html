@@ -1,0 +1,211 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Checkout | TECHVAULT</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+
+<body class="cart-page">
+
+    <header>
+        <nav class="navbar">
+            <h1 class="logo">TECH<span>VAULT</span></h1>
+            <a href="/cart" class="shop-btn">Back to Cart</a>
+        </nav>
+    </header>
+
+    <section class="products checkout-container">
+
+        <h2>Checkout</h2>
+
+        <div class="checkout-layout">
+
+            <!-- CUSTOMER INFORMATION -->
+            <form class="checkout-form" id="checkout-form">
+
+                <h3>Delivery Information</h3>
+
+                <label for="name">Full Name</label>
+                <input type="text" id="name" required>
+
+                <label for="email">Email Address</label>
+                <input type="email" id="email" required>
+
+                <label for="phone">Phone Number</label>
+                <input type="tel" id="phone" required>
+
+                <label for="address">Delivery Address</label>
+                <textarea id="address" rows="4" required></textarea>
+
+                <label for="city">City</label>
+                <input type="text" id="city" required>
+
+                <button type="submit" class="shop-btn place-order-btn">
+                    Place Order
+                </button>
+
+            </form>
+
+            <!-- ORDER SUMMARY -->
+            <div class="checkout-summary">
+
+                <h3>Your Order</h3>
+
+                <div id="checkout-items"></div>
+
+                <div class="checkout-total">
+                    <span>Total:</span>
+                    <strong id="checkout-total">₦0</strong>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- CHECKOUT JAVASCRIPT -->
+    <script>
+
+        // LOAD CART
+        const cart = JSON.parse(
+            localStorage.getItem("techvaultCart")
+        ) || [];
+
+        const itemsContainer =
+            document.getElementById("checkout-items");
+
+        const totalElement =
+            document.getElementById("checkout-total");
+
+        const submitButton =
+            document.querySelector("#checkout-form button[type='submit']");
+
+        // FORMAT PRICE
+        const formatPrice = (price) => {
+            return new Intl.NumberFormat("en-NG", {
+                style: "currency",
+                currency: "NGN",
+                maximumFractionDigits: 0
+            }).format(price);
+        };
+
+        // DISPLAY ORDER
+        let total = 0;
+
+        if (cart.length === 0) {
+
+            itemsContainer.innerHTML =
+                "<p>Your cart is empty.</p>";
+
+            submitButton.disabled = true;
+
+        } else {
+
+            cart.forEach(item => {
+
+                const subtotal = item.price * item.quantity;
+
+                total += subtotal;
+
+                const product = document.createElement("div");
+
+                product.className = "checkout-product";
+
+                product.innerHTML = `
+                    <span>${item.name} × ${item.quantity}</span>
+                    <strong>${formatPrice(subtotal)}</strong>
+                `;
+
+                itemsContainer.appendChild(product);
+
+            });
+
+        }
+
+        totalElement.textContent = formatPrice(total);
+
+        // SUBMIT ORDER
+        document.getElementById("checkout-form")
+            .addEventListener("submit", async function(event) {
+
+                event.preventDefault();
+
+                if (cart.length === 0) {
+                    alert("Your cart is empty!");
+                    return;
+                }
+
+                const customer = {
+                    name: document.getElementById("name").value.trim(),
+                    email: document.getElementById("email").value.trim(),
+                    phone: document.getElementById("phone").value.trim(),
+                    address: document.getElementById("address").value.trim(),
+                    city: document.getElementById("city").value.trim()
+                };
+
+                submitButton.disabled = true;
+                submitButton.textContent = "Processing...";
+
+                try {
+
+                    const response = await fetch("/api/orders", {
+
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+    customer_name: customer.name,
+    customer_email: customer.email,
+    customer_phone: customer.phone,
+    customer_address: customer.address,
+    customer_city: customer.city,
+    items: cart
+})
+
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(
+                            result.error || "Order submission failed"
+                        );
+                    }
+
+                    // SAVE ORDER FOR CONFIRMATION PAGE
+                    sessionStorage.setItem(
+                        "techvaultLastOrder",
+                        JSON.stringify(result.order)
+                    );
+
+                    // CLEAR CART
+                    localStorage.removeItem("techvaultCart");
+
+                    // REDIRECT TO CONFIRMATION
+                    window.location.href = "/confirmation";
+
+                } catch (error) {
+
+                    alert(error.message);
+
+                    submitButton.disabled = false;
+                    submitButton.textContent = "Place Order";
+
+                }
+
+            });
+
+    </script>
+
+</body>
+</html>

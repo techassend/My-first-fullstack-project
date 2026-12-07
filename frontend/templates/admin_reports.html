@@ -1,0 +1,515 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TECHVAULT | Order Reports</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6f9;
+            color: #101827;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        a {
+            color: #00875a;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .card, .table-section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+
+        .card p {
+            color: #777;
+            margin-bottom: 12px;
+        }
+
+        .card h2 {
+            font-size: 27px;
+        }
+
+        .green { color: #00875a; }
+        .blue { color: #2563eb; }
+        .purple { color: #8b5cf6; }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+        }
+
+        input {
+            max-width: 320px;
+            width: 100%;
+        }
+
+        button {
+            padding: 12px 17px;
+            border: none;
+            border-radius: 6px;
+            background: #00875a;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 850px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f4f6f9;
+        }
+
+        .status {
+            padding: 6px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .pending {
+            background: #fff0dc;
+            color: #b96500;
+        }
+
+        .processing {
+            background: #e0efff;
+            color: #2563eb;
+        }
+
+        .shipped {
+            background: #eee7ff;
+            color: #7041c5;
+        }
+
+        .delivered {
+            background: #e0f5eb;
+            color: #00875a;
+        }
+
+        .cancelled {
+            background: #fde8e7;
+            color: #c0392b;
+        }
+
+        .empty {
+            text-align: center;
+            color: #777;
+            padding: 25px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+        }
+
+        .error { color: #d93025; }
+
+        @media (max-width: 700px) {
+            body { padding: 15px; }
+            .summary { grid-template-columns: 1fr; }
+            .header { align-items: flex-start; }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>Order Reports</h1>
+            <p style="color:#777; margin-top:8px;">
+                Review and export TECHVAULT order records.
+            </p>
+        </div>
+
+        <a href="/admin">← Dashboard</a>
+    </div>
+
+    <div class="summary">
+
+        <div class="card">
+            <p>Total Orders</p>
+            <h2 class="blue" id="totalOrders">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Total Revenue</p>
+            <h2 class="green" id="totalRevenue">₦0</h2>
+        </div>
+
+        <div class="card">
+            <p>Delivered Orders</p>
+            <h2 class="purple" id="deliveredOrders">0</h2>
+        </div>
+
+    </div>
+
+    <div class="table-section">
+
+        <div class="toolbar">
+            <h2>Order Records</h2>
+
+            <input
+                type="search"
+                id="search"
+                placeholder="Search customer or order ID..."
+            >
+
+            <select id="statusFilter">
+                <option value="">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Processing">Processing</option>
+                <option value="Shipped">Shipped</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+            </select>
+
+            <button id="exportButton">
+                Export CSV
+            </button>
+        </div>
+
+        <p id="message" class="message"></p>
+
+        <div class="table-wrapper">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Email</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+
+                <tbody id="ordersTable">
+                    <tr>
+                        <td colspan="7" class="empty">
+                            Loading reports...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    let orders = [];
+
+    const table = document.getElementById("ordersTable");
+    const searchInput = document.getElementById("search");
+    const statusFilter = document.getElementById("statusFilter");
+    const message = document.getElementById("message");
+
+    function formatPrice(price) {
+        return new Intl.NumberFormat("en-NG", {
+            style: "currency",
+            currency: "NGN",
+            maximumFractionDigits: 0
+        }).format(Number(price) || 0);
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[character]);
+    }
+
+    function displayOrders(list) {
+
+        if (list.length === 0) {
+            table.innerHTML = `
+                <tr>
+                    <td colspan="7" class="empty">
+                        No matching orders found.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        table.innerHTML = list.map(order => {
+
+            const status = String(order.status || "Pending");
+            const statusClass = status.toLowerCase();
+
+            const itemNames = (order.items || [])
+                .map(item => `${item.name} × ${item.quantity}`)
+                .join(", ");
+
+            const date = order.created_at
+                ? new Date(order.created_at).toLocaleDateString("en-NG")
+                : "N/A";
+
+            return `
+                <tr>
+                    <td>${escapeHTML(order.order_id)}</td>
+                    <td>${escapeHTML(order.customer?.name)}</td>
+                    <td>${escapeHTML(order.customer?.email)}</td>
+                    <td>${escapeHTML(itemNames)}</td>
+                    <td>${formatPrice(order.total)}</td>
+                    <td>
+                        <span class="status ${escapeHTML(statusClass)}">
+                            ${escapeHTML(status)}
+                        </span>
+                    </td>
+                    <td>${escapeHTML(date)}</td>
+                </tr>
+            `;
+
+        }).join("");
+    }
+
+    function filterOrders() {
+
+        const search = searchInput.value.toLowerCase().trim();
+        const selectedStatus = statusFilter.value;
+
+        const filtered = orders.filter(order => {
+
+            const customer = order.customer || {};
+
+            const matchesSearch =
+                String(order.order_id).toLowerCase().includes(search) ||
+                String(customer.name).toLowerCase().includes(search) ||
+                String(customer.email).toLowerCase().includes(search);
+
+            const matchesStatus =
+                !selectedStatus || order.status === selectedStatus;
+
+            return matchesSearch && matchesStatus;
+        });
+
+        displayOrders(filtered);
+    }
+
+    async function loadReports() {
+
+        try {
+
+            message.textContent = "";
+
+            const response = await fetch("/api/orders");
+            const data = await response.json();
+
+            if (!response.ok || !Array.isArray(data.orders)) {
+                throw new Error("Unable to load order reports.");
+            }
+
+            orders = data.orders;
+
+            const validRevenue = orders
+                .filter(order => order.status !== "Cancelled")
+                .reduce((sum, order) => sum + Number(order.total || 0), 0);
+
+            const delivered = orders.filter(
+                order => order.status === "Delivered"
+            ).length;
+
+            document.getElementById("totalOrders").textContent =
+                orders.length;
+
+            document.getElementById("totalRevenue").textContent =
+                formatPrice(validRevenue);
+
+            document.getElementById("deliveredOrders").textContent =
+                delivered;
+
+            filterOrders();
+
+        } catch (error) {
+
+            message.textContent = error.message;
+            message.className = "message error";
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="7" class="empty">
+                        Unable to load order reports.
+                    </td>
+                </tr>
+            `;
+        }
+    }
+
+    function exportCSV() {
+
+        const search = searchInput.value.toLowerCase().trim();
+        const selectedStatus = statusFilter.value;
+
+        const filtered = orders.filter(order => {
+
+            const customer = order.customer || {};
+
+            const matchesSearch =
+                String(order.order_id).toLowerCase().includes(search) ||
+                String(customer.name).toLowerCase().includes(search) ||
+                String(customer.email).toLowerCase().includes(search);
+
+            const matchesStatus =
+                !selectedStatus || order.status === selectedStatus;
+
+            return matchesSearch && matchesStatus;
+        });
+
+        if (filtered.length === 0) {
+            message.textContent = "There are no orders to export.";
+            message.className = "message error";
+            return;
+        }
+
+        const rows = [
+            [
+                "Order ID",
+                "Customer",
+                "Email",
+                "Phone",
+                "Address",
+                "City",
+                "Products",
+                "Total",
+                "Status",
+                "Date"
+            ]
+        ];
+
+        filtered.forEach(order => {
+
+            const customer = order.customer || {};
+
+            const products = (order.items || [])
+                .map(item => `${item.name} x ${item.quantity}`)
+                .join("; ");
+
+            rows.push([
+                order.order_id,
+                customer.name,
+                customer.email,
+                customer.phone,
+                customer.address,
+                customer.city,
+                products,
+                order.total,
+                order.status,
+                order.created_at
+            ]);
+        });
+
+        const csv = rows.map(row =>
+            row.map(value =>
+                `"${String(value ?? "").replace(/"/g, '""')}"`
+            ).join(",")
+        ).join("\r\n");
+
+        const blob = new Blob(
+            ["\uFEFF" + csv],
+            { type: "text/csv;charset=utf-8;" }
+        );
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "TECHVAULT_Order_Reports.csv";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        URL.revokeObjectURL(url);
+
+        message.textContent = "CSV report exported successfully.";
+        message.className = "message";
+    }
+
+    searchInput.addEventListener("input", filterOrders);
+    statusFilter.addEventListener("change", filterOrders);
+
+    document.getElementById("exportButton")
+        .addEventListener("click", exportCSV);
+
+    loadReports();
+
+</script>
+
+</body>
+</html>

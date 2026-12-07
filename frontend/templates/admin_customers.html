@@ -1,0 +1,530 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TECHVAULT | Customer Management</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6f9;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        h1, h2 {
+            color: #101827;
+        }
+
+        .back {
+            color: #00875a;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+
+        .card p {
+            color: #777;
+            margin-bottom: 12px;
+        }
+
+        .card h2 {
+            font-size: 27px;
+        }
+
+        .customer-list {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .search-area {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        input {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            max-width: 320px;
+            width: 100%;
+        }
+
+        button {
+            padding: 12px 18px;
+            background: #00c896;
+            color: #101827;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 950px;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f4f6f9;
+            color: #101827;
+        }
+
+        tbody tr:hover {
+            background: #fafafa;
+        }
+
+        .empty {
+            text-align: center;
+            color: #777;
+            padding: 25px;
+        }
+
+        .error {
+            color: #d93025;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .success {
+            color: #00875a;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 700px) {
+            body {
+                padding: 15px;
+            }
+
+            .header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .summary {
+                grid-template-columns: 1fr;
+            }
+
+            .customer-list {
+                padding: 15px;
+            }
+
+            .search-area {
+                width: 100%;
+            }
+
+            input {
+                max-width: none;
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>Customer Management</h1>
+        <a href="/admin" class="back">← Dashboard</a>
+    </div>
+
+    <div class="summary">
+
+        <div class="card">
+            <p>Total Customers</p>
+            <h2 id="totalCustomers">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Total Customer Orders</p>
+            <h2 id="totalOrders">0</h2>
+        </div>
+
+        <div class="card">
+            <p>Total Customer Spending</p>
+            <h2 id="totalSpent">₦0</h2>
+        </div>
+
+    </div>
+
+    <div class="customer-list">
+
+        <div class="list-header">
+
+            <h2>All Customers</h2>
+
+            <div class="search-area">
+
+                <input
+                    type="search"
+                    id="searchCustomer"
+                    placeholder="Search name, email or phone..."
+                >
+
+                <button type="button" id="refreshButton">
+                    Refresh
+                </button>
+
+            </div>
+
+        </div>
+
+        <p id="message" aria-live="polite"></p>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>City</th>
+                        <th>Total Orders</th>
+                        <th>Total Spent</th>
+                        <th>Last Order</th>
+                    </tr>
+                </thead>
+
+                <tbody id="customersTable">
+
+                    <tr>
+                        <td colspan="7" class="empty">
+                            Loading customers...
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    const customersTable =
+        document.getElementById("customersTable");
+
+    const searchCustomer =
+        document.getElementById("searchCustomer");
+
+    const refreshButton =
+        document.getElementById("refreshButton");
+
+    const message =
+        document.getElementById("message");
+
+    let customers = [];
+
+    // ======================================
+    // ESCAPE HTML
+    // ======================================
+
+    function escapeHTML(value) {
+
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[character]);
+
+    }
+
+    // ======================================
+    // FORMAT PRICE
+    // ======================================
+
+    function formatPrice(price) {
+
+        return new Intl.NumberFormat("en-NG", {
+            style: "currency",
+            currency: "NGN",
+            maximumFractionDigits: 0
+        }).format(Number(price) || 0);
+
+    }
+
+    // ======================================
+    // FORMAT DATE
+    // ======================================
+
+    function formatDate(date) {
+
+        if (!date) return "N/A";
+
+        const parsedDate = new Date(date);
+
+        if (Number.isNaN(parsedDate.getTime())) {
+            return "N/A";
+        }
+
+        return parsedDate.toLocaleDateString("en-NG", {
+            year: "numeric",
+            month: "short",
+            day: "numeric"
+        });
+
+    }
+
+    // ======================================
+    // DISPLAY CUSTOMERS
+    // ======================================
+
+    function displayCustomers(list) {
+
+        if (list.length === 0) {
+
+            customersTable.innerHTML = `
+                <tr>
+                    <td colspan="7" class="empty">
+                        No customers found.
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+        customersTable.innerHTML = list.map(customer => `
+
+            <tr>
+
+                <td>${escapeHTML(customer.customer_name)}</td>
+
+                <td>${escapeHTML(customer.customer_email)}</td>
+
+                <td>${escapeHTML(customer.customer_phone)}</td>
+
+                <td>${escapeHTML(customer.customer_city)}</td>
+
+                <td>${Number(customer.total_orders) || 0}</td>
+
+                <td>${formatPrice(customer.total_spent)}</td>
+
+                <td>${formatDate(customer.last_order)}</td>
+
+            </tr>
+
+        `).join("");
+
+    }
+
+    // ======================================
+    // UPDATE SUMMARY
+    // ======================================
+
+    function updateSummary() {
+
+        const totalOrders = customers.reduce(
+            (sum, customer) =>
+                sum + Number(customer.total_orders || 0),
+            0
+        );
+
+        const totalSpent = customers.reduce(
+            (sum, customer) =>
+                sum + Number(customer.total_spent || 0),
+            0
+        );
+
+        document.getElementById("totalCustomers").textContent =
+            customers.length;
+
+        document.getElementById("totalOrders").textContent =
+            totalOrders;
+
+        document.getElementById("totalSpent").textContent =
+            formatPrice(totalSpent);
+
+    }
+
+    // ======================================
+    // LOAD CUSTOMERS
+    // ======================================
+
+    async function loadCustomers() {
+
+        customersTable.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty">
+                    Loading customers...
+                </td>
+            </tr>
+        `;
+
+        refreshButton.disabled = true;
+        message.textContent = "";
+        message.className = "";
+
+        try {
+
+            const response = await fetch("/api/admin/customers");
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error || "Unable to load customers."
+                );
+
+            }
+
+            if (!Array.isArray(data.customers)) {
+
+                throw new Error("Invalid customer information received.");
+
+            }
+
+            customers = data.customers;
+
+            updateSummary();
+
+            displayCustomers(customers);
+
+            message.textContent =
+                "Customer information loaded successfully.";
+
+            message.className = "success";
+
+        } catch (error) {
+
+            customersTable.innerHTML = `
+                <tr>
+                    <td colspan="7" class="empty">
+                        Unable to load customers.
+                    </td>
+                </tr>
+            `;
+
+            message.textContent = error.message;
+            message.className = "error";
+
+        } finally {
+
+            refreshButton.disabled = false;
+
+        }
+
+    }
+
+    // ======================================
+    // SEARCH CUSTOMERS
+    // ======================================
+
+    searchCustomer.addEventListener("input", function() {
+
+        const search = this.value.toLowerCase().trim();
+
+        const filteredCustomers = customers.filter(customer => {
+
+            return [
+                customer.customer_name,
+                customer.customer_email,
+                customer.customer_phone,
+                customer.customer_city
+            ].some(value =>
+                String(value || "").toLowerCase().includes(search)
+            );
+
+        });
+
+        displayCustomers(filteredCustomers);
+
+    });
+
+    // ======================================
+    // REFRESH CUSTOMERS
+    // ======================================
+
+    refreshButton.addEventListener("click", function() {
+
+        loadCustomers();
+
+    });
+
+    // ======================================
+    // START PAGE
+    // ======================================
+
+    loadCustomers();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,462 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TECHVAULT | Admin Dashboard</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6f9;
+            display: flex;
+        }
+
+        .sidebar {
+            width: 240px;
+            height: 100vh;
+            background: #101827;
+            color: white;
+            padding: 25px 20px;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        .sidebar h2 {
+            color: #00c896;
+            margin-bottom: 40px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: #ccc;
+            text-decoration: none;
+            padding: 15px 10px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+        }
+
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: #00c896;
+            color: #101827;
+        }
+
+        .main {
+            margin-left: 240px;
+            padding: 30px;
+            width: calc(100% - 240px);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            gap: 15px;
+        }
+
+        .header h1 {
+            color: #101827;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+
+        .card h3 {
+            color: #777;
+            margin-bottom: 15px;
+            font-size: 15px;
+        }
+
+        .card h2 {
+            color: #101827;
+            font-size: 28px;
+        }
+
+        .card.low h2 {
+            color: #e67e22;
+        }
+
+        .card.out h2 {
+            color: #e74c3c;
+        }
+
+        .section {
+            background: white;
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        .section h2 {
+            margin-bottom: 20px;
+            color: #101827;
+        }
+
+        .alert-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .alert-item:last-child {
+            border-bottom: none;
+        }
+
+        .alert-name {
+            font-weight: bold;
+            color: #101827;
+        }
+
+        .alert-category {
+            color: #777;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        .stock-badge {
+            padding: 7px 12px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .low-badge {
+            background: #fff0dc;
+            color: #b96500;
+        }
+
+        .out-badge {
+            background: #fde8e7;
+            color: #c0392b;
+        }
+
+        .success-message {
+            color: #00875a;
+            font-weight: bold;
+        }
+
+        .error-message {
+            color: #d93025;
+            font-weight: bold;
+        }
+
+        .dashboard-link {
+            display: inline-block;
+            margin-top: 15px;
+            color: #00875a;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        @media (max-width: 900px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 180px;
+                padding: 20px 12px;
+            }
+
+            .main {
+                margin-left: 180px;
+                width: calc(100% - 180px);
+                padding: 15px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .sidebar {
+                width: 140px;
+                padding: 15px 8px;
+            }
+
+            .sidebar h2 {
+                font-size: 17px;
+            }
+
+            .sidebar a {
+                font-size: 13px;
+                padding: 12px 6px;
+            }
+
+            .main {
+                margin-left: 140px;
+                width: calc(100% - 140px);
+            }
+
+            .section {
+                padding: 15px;
+            }
+
+            .alert-item {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <h2>TECHVAULT</h2>
+
+        <a href="/admin" class="active">Dashboard</a>
+        <a href="/admin/products">Products</a>
+        <a href="/admin/orders">Orders</a>
+        <a href="/admin/customers">Customers</a>
+        <a href="/admin/inventory">Inventory</a>
+        <a href="/admin/analytics">Analytics</a>
+        <a href="/admin/reports">Reports</a>
+        <a href="/admin/settings">Settings</a>
+        <a href="/">Visit Store</a>
+
+    </aside>
+
+    <main class="main">
+
+        <div class="header">
+            <h1>Admin Dashboard</h1>
+            <p>Welcome, Admin</p>
+        </div>
+
+        <div class="cards">
+
+            <div class="card">
+                <h3>Total Products</h3>
+                <h2 id="totalProducts">0</h2>
+            </div>
+
+            <div class="card">
+                <h3>Total Orders</h3>
+                <h2 id="totalOrders">0</h2>
+            </div>
+
+            <div class="card">
+                <h3>Total Sales</h3>
+                <h2 id="totalSales">₦0</h2>
+            </div>
+
+            <div class="card low">
+                <h3>Low Stock Products</h3>
+                <h2 id="lowStockCount">0</h2>
+            </div>
+
+            <div class="card out">
+                <h3>Out of Stock Products</h3>
+                <h2 id="outOfStockCount">0</h2>
+            </div>
+
+        </div>
+
+        <div class="section">
+
+            <h2>Inventory Alerts</h2>
+
+            <div id="inventoryAlerts">
+                Loading inventory information...
+            </div>
+
+            <a href="/admin/products" class="dashboard-link">
+                Manage Products →
+            </a>
+
+        </div>
+
+        <div class="section">
+
+            <h2>Recent Activity</h2>
+
+            <p>Your store activities will appear here.</p>
+
+        </div>
+
+    </main>
+
+    <script>
+
+        function escapeHTML(value) {
+            return String(value ?? "").replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            })[character]);
+        }
+
+        function formatPrice(price) {
+            return new Intl.NumberFormat("en-NG", {
+                style: "currency",
+                currency: "NGN",
+                maximumFractionDigits: 0
+            }).format(Number(price) || 0);
+        }
+
+        async function loadDashboard() {
+
+            const alertsContainer =
+                document.getElementById("inventoryAlerts");
+
+            try {
+
+                const [productsResponse, statsResponse] =
+                    await Promise.all([
+                        fetch("/api/products"),
+                        fetch("/api/admin/stats")
+                    ]);
+
+                const productsData = await productsResponse.json();
+                const statsData = await statsResponse.json();
+
+                if (!productsResponse.ok || !statsResponse.ok) {
+                    throw new Error("Unable to load dashboard information.");
+                }
+
+                const products = Array.isArray(productsData)
+                    ? productsData
+                    : productsData.products;
+
+                if (!Array.isArray(products)) {
+                    throw new Error("Invalid product information.");
+                }
+
+                // UPDATE DASHBOARD STATISTICS
+
+                document.getElementById("totalProducts").textContent =
+                    products.length;
+
+                document.getElementById("totalOrders").textContent =
+                    Number(statsData.total_orders || 0);
+
+                document.getElementById("totalSales").textContent =
+                    formatPrice(statsData.total_sales);
+
+                // CALCULATE STOCK LEVELS
+
+                const lowStockProducts = products.filter(product => {
+                    const stock = Number(product.stock);
+                    return stock > 0 && stock <= 5;
+                });
+
+                const outOfStockProducts = products.filter(product => {
+                    return Number(product.stock) === 0;
+                });
+
+                document.getElementById("lowStockCount").textContent =
+                    lowStockProducts.length;
+
+                document.getElementById("outOfStockCount").textContent =
+                    outOfStockProducts.length;
+
+                // INVENTORY ALERTS
+
+                const alertProducts = [
+                    ...outOfStockProducts,
+                    ...lowStockProducts
+                ];
+
+                if (alertProducts.length === 0) {
+
+                    alertsContainer.innerHTML = `
+                        <p class="success-message">
+                            All products have sufficient stock.
+                        </p>
+                    `;
+
+                    return;
+                }
+
+                alertsContainer.innerHTML = alertProducts.map(product => {
+
+                    const stock = Number(product.stock);
+                    const isOutOfStock = stock === 0;
+
+                    const badgeClass = isOutOfStock
+                        ? "out-badge"
+                        : "low-badge";
+
+                    const status = isOutOfStock
+                        ? "Out of Stock"
+                        : "Low Stock";
+
+                    return `
+                        <div class="alert-item">
+
+                            <div>
+                                <div class="alert-name">
+                                    ${escapeHTML(product.name)}
+                                </div>
+
+                                <div class="alert-category">
+                                    ${escapeHTML(product.category)}
+                                </div>
+                            </div>
+
+                            <span class="stock-badge ${badgeClass}">
+                                ${status} - ${stock} left
+                            </span>
+
+                        </div>
+                    `;
+
+                }).join("");
+
+            } catch (error) {
+
+                alertsContainer.innerHTML = `
+                    <p class="error-message">
+                        ${escapeHTML(error.message)}
+                    </p>
+                `;
+
+            }
+        }
+
+        loadDashboard();
+
+        // Refresh dashboard every 30 seconds.
+        setInterval(loadDashboard, 30000);
+
+    </script>
+
+</body>
+</html>

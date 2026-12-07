@@ -1,0 +1,401 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TECHVAULT | Order Management</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f4f6f9;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h1, h2 {
+            color: #101827;
+        }
+
+        .back {
+            color: #00a77b;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .summary, .orders-section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .summary {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .summary p {
+            color: #555;
+            margin-top: 8px;
+        }
+
+        .orders-section {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 950px;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f4f6f9;
+        }
+
+        select {
+            padding: 9px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 9px 13px;
+            border: none;
+            border-radius: 5px;
+            background: #00c896;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #message {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .order-items {
+            line-height: 1.7;
+        }
+
+        @media(max-width: 600px) {
+            body {
+                padding: 15px;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>Order Management</h1>
+        <a href="/admin" class="back">← Dashboard</a>
+    </div>
+
+    <div class="summary">
+
+        <div>
+            <h2 id="totalOrders">0</h2>
+            <p>Total Orders</p>
+        </div>
+
+        <div>
+            <h2 id="pendingOrders">0</h2>
+            <p>Pending Orders</p>
+        </div>
+
+        <div>
+            <h2 id="completedOrders">0</h2>
+            <p>Delivered Orders</p>
+        </div>
+
+    </div>
+
+    <div class="orders-section">
+
+        <h2>All Customer Orders</h2>
+
+        <p id="message" role="status"></p>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Products</th>
+                    <th>Total</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="ordersTable">
+                <tr>
+                    <td colspan="7">Loading orders...</td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+    const ordersTable = document.getElementById("ordersTable");
+    const message = document.getElementById("message");
+
+    const statuses = [
+        "Pending",
+        "Processing",
+        "Shipped",
+        "Delivered",
+        "Cancelled"
+    ];
+
+    let orders = [];
+
+    function showMessage(text, error = false) {
+        message.textContent = text;
+        message.style.color = error ? "#d93025" : "#00875a";
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[character]);
+    }
+
+    function formatPrice(price) {
+        return new Intl.NumberFormat("en-NG", {
+            style: "currency",
+            currency: "NGN",
+            maximumFractionDigits: 2
+        }).format(Number(price) || 0);
+    }
+
+    function formatDate(date) {
+        if (!date) return "Not available";
+
+        const parsedDate = new Date(date);
+
+        if (Number.isNaN(parsedDate.getTime())) {
+            return "Not available";
+        }
+
+        return parsedDate.toLocaleString();
+    }
+
+    async function loadOrders() {
+
+        ordersTable.innerHTML =
+            '<tr><td colspan="7">Loading orders...</td></tr>';
+
+        try {
+
+            const response = await fetch("/api/orders");
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Unable to load orders.");
+            }
+
+            orders = data.orders || [];
+
+            document.getElementById("totalOrders").textContent =
+                orders.length;
+
+            document.getElementById("pendingOrders").textContent =
+                orders.filter(order => order.status === "Pending").length;
+
+            document.getElementById("completedOrders").textContent =
+                orders.filter(order => order.status === "Delivered").length;
+
+            displayOrders();
+
+        } catch (error) {
+
+            ordersTable.innerHTML =
+                '<tr><td colspan="7">Unable to load orders.</td></tr>';
+
+            showMessage(error.message, true);
+
+        }
+    }
+
+    function displayOrders() {
+
+        if (orders.length === 0) {
+
+            ordersTable.innerHTML =
+                '<tr><td colspan="7">No customer orders yet.</td></tr>';
+
+            return;
+        }
+
+        ordersTable.innerHTML = orders.map(order => {
+
+            const customer = order.customer || {};
+
+            const items = (order.items || []).map(item => `
+                <div class="order-items">
+                    ${escapeHTML(item.name)}
+                    × ${escapeHTML(item.quantity)}
+                </div>
+            `).join("");
+
+            const options = statuses.map(status => `
+                <option value="${status}"
+                    ${order.status === status ? "selected" : ""}>
+                    ${status}
+                </option>
+            `).join("");
+
+            return `
+                <tr>
+                    <td>${escapeHTML(order.order_id)}</td>
+
+                    <td>
+                        <strong>${escapeHTML(customer.name)}</strong><br>
+                        ${escapeHTML(customer.email)}<br>
+                        ${escapeHTML(customer.phone)}<br>
+                        ${escapeHTML(customer.address)},
+                        ${escapeHTML(customer.city)}
+                    </td>
+
+                    <td>${items || "No items"}</td>
+
+                    <td>${formatPrice(order.total)}</td>
+
+                    <td>${formatDate(order.created_at)}</td>
+
+                    <td>
+                        <select
+                            class="status-select"
+                            data-order-id="${escapeHTML(order.order_id)}">
+                            ${options}
+                        </select>
+                    </td>
+
+                    <td>
+                        <button
+                            data-order-id="${escapeHTML(order.order_id)}"
+                            class="update-button">
+                            Update
+                        </button>
+                    </td>
+                </tr>
+            `;
+
+        }).join("");
+    }
+
+    ordersTable.addEventListener("click", async function(event) {
+
+        const button = event.target.closest(".update-button");
+
+        if (!button) return;
+
+        const orderId = button.dataset.orderId;
+
+        const select = ordersTable.querySelector(
+            `.status-select[data-order-id="${CSS.escape(orderId)}"]`
+        );
+
+        const newStatus = select.value;
+
+        try {
+
+            button.disabled = true;
+            showMessage("Updating order status...");
+
+            const response = await fetch(
+                `/api/orders/${encodeURIComponent(orderId)}/status`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        status: newStatus
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error || "Unable to update order.");
+            }
+
+            showMessage("Order status updated successfully.");
+
+            await loadOrders();
+
+        } catch (error) {
+
+            showMessage(error.message, true);
+
+        } finally {
+
+            button.disabled = false;
+
+        }
+
+    });
+
+    loadOrders();
+
+</script>
+
+</body>
+</html>
